@@ -40,9 +40,10 @@ BACKUP_FILE=$CONFIG_FILE.bak
 if [[ ! -e "${HOME?}/$BACKUP_FILE" ]]; then
 	printf '\e[0;33m%s\e[0m\n' "Backup file ~/$BACKUP_FILE not found."
 
-	test -w "${HOME?}/$CONFIG_FILE" \
-		&& mv "${HOME?}/$CONFIG_FILE" "${HOME?}/$CONFIG_FILE.uninstall" \
-		&& printf '\e[0;32m%s\e[0m\n' "Moved your ~/$CONFIG_FILE to ~/$CONFIG_FILE.uninstall."
+	if [[ -w "${HOME?}/$CONFIG_FILE" ]]; then
+		mv "${HOME?}/$CONFIG_FILE" "${HOME?}/$CONFIG_FILE.uninstall" || exit $?
+		printf '\e[0;32m%s\e[0m\n' "Moved your ~/$CONFIG_FILE to ~/$CONFIG_FILE.uninstall."
+	fi
 else
 	# Create a backup of the current config before restoring the old one
 	# Use -L to dereference symlinks (for homesick/dotfile managers)
@@ -51,10 +52,13 @@ else
 		printf '\e[0;33m%s\e[0m\n' "Current ~/$CONFIG_FILE backed up to ~/$CONFIG_FILE.pre-uninstall.bak"
 	fi
 
-	test -w "${HOME?}/$BACKUP_FILE" \
-		&& cp -a "${HOME?}/$BACKUP_FILE" "${HOME?}/$CONFIG_FILE" \
-		&& rm "${HOME?}/$BACKUP_FILE" \
-		&& printf '\e[0;32m%s\e[0m\n' "Your original ~/$CONFIG_FILE has been restored."
+	if [[ ! -w "${HOME?}/$BACKUP_FILE" ]]; then
+		printf '%s\n' "Cannot restore ~/$CONFIG_FILE from ~/$BACKUP_FILE." >&2
+		exit 1
+	fi
+	cp -a "${HOME?}/$BACKUP_FILE" "${HOME?}/$CONFIG_FILE" || exit $?
+	rm "${HOME?}/$BACKUP_FILE" || exit $?
+	printf '\e[0;32m%s\e[0m\n' "Your original ~/$CONFIG_FILE has been restored."
 
 	printf '\e[0;33m%s\e[0m\n' "NOTE: If you had made changes since installing Bash-it, they are preserved in ~/$CONFIG_FILE.pre-uninstall.bak"
 fi
